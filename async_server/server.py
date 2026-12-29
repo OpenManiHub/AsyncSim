@@ -15,7 +15,7 @@ from async_runtime.packet import PacketValidationError
 from async_runtime.canonical_command import CanonicalCommand
 from async_runtime.action_chunk import CanonicalActionChunk
 from async_server.errors import UnstableLayoutError
-from async_server.protocol import ProtocolError, Request, Response
+from async_server.protocol import ProtocolError, Request, Response, validate_profile_info
 from async_server.runtime import EpisodeMismatchError, SimulatorLoop, SimulatorLoopError
 from async_server.session import ClientSession, DuplicateRequestError, SessionError, SessionManager
 
@@ -24,12 +24,19 @@ class AsyncSimServer:
     """校验协议并将仿真操作投递到唯一 simulator loop。"""
 
     def __init__(
-        self, simulator: SimulatorLoop, *, request_cache_size: int = 256,
+        self,
+        simulator: SimulatorLoop,
+        *,
+        request_cache_size: int = 256,
         recording_root: str | Path | None = None,
+        profile_info: Mapping[str, Any] | None = None,
     ):
         self.simulator = simulator
         self.sessions = SessionManager(cache_size=request_cache_size)
         self.recording_root = None if recording_root is None else Path(recording_root).resolve()
+        if profile_info is not None and not isinstance(profile_info, Mapping):
+            raise TypeError("profile_info must be a mapping or None")
+        self.profile_info = None if profile_info is None else validate_profile_info(profile_info)
 
     def open_session(self) -> ClientSession:
         return self.sessions.create()
@@ -96,6 +103,8 @@ class AsyncSimServer:
             result = self.simulator.call("health")
             result["session_id"] = session.session_id
             result["session_count"] = self.sessions.count()
+            if self.profile_info is not None:
+                result["profile"] = dict(self.profile_info)
             return result
         if request.op == "reset":
             result = self.simulator.call(

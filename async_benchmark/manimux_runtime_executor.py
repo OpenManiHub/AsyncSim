@@ -12,6 +12,7 @@ from typing import Any
 from async_benchmark.profile_loader import AsyncProfile
 from async_benchmark.result_schema import profile_runtime_sha256, profile_sha256
 from async_benchmark.runner import BenchmarkRequest, EpisodeOutcome
+from async_server.protocol import validate_profile_info
 
 
 class AsyncSimRuntimeBenchmarkExecutor:
@@ -70,11 +71,9 @@ class AsyncSimRuntimeBenchmarkExecutor:
     @staticmethod
     def verify_server_profile(health: Mapping[str, Any], *, task: str, profile: AsyncProfile) -> None:
         """当服务端通过 health 声明 profile 摘要时，校验其与当前评测配置一致。"""
-        server_profile = health.get("profile")
-        if server_profile is None:
+        if "profile" not in health:
             return
-        if not isinstance(server_profile, Mapping):
-            raise ValueError("AsyncSim server health.profile must be a mapping")
+        server_profile = validate_profile_info(health["profile"])
         server_task = server_profile.get("task")
         if server_task is not None and server_task != task:
             raise ValueError(

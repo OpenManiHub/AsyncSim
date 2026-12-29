@@ -75,6 +75,25 @@ class ProfileHandshakeTests(unittest.IsolatedAsyncioTestCase):
                 health_sha_only, task="insert_tubes", profile=delayed
             )
 
+    def test_declared_profile_requires_a_valid_digest_on_both_sides(self) -> None:
+        profile = _make_profile()
+        loop = SimulatorLoop(AsyncEpisodeRuntime(clock=DeterministicClock()))
+        verify = AsyncSimRuntimeBenchmarkExecutor.verify_server_profile
+        for info in (
+            {}, {"name": "zero", "task": "insert_tubes"}, {"sha256": None},
+            {"runtime_sha256": 123}, {"sha256": "0" * 63}, {"runtime_sha256": "g" * 64},
+            {"runtime_sha256": "", "sha256": profile_sha256(profile)},
+        ):
+            with self.subTest(info=info):
+                with self.assertRaisesRegex(ValueError, "sha256"):
+                    AsyncSimServer(loop, profile_info=info)
+                with self.assertRaisesRegex(ValueError, "sha256"):
+                    verify({"profile": info}, task="insert_tubes", profile=profile)
+        with self.assertRaisesRegex(ValueError, "mapping"):
+            verify({"profile": None}, task="insert_tubes", profile=profile)
+        for key, digest in (("sha256", profile_sha256(profile)), ("runtime_sha256", profile_runtime_sha256(profile))):
+            verify({"profile": {key: digest}}, task="insert_tubes", profile=profile)
+
     def test_server_validates_profile_info(self) -> None:
         runtime = AsyncEpisodeRuntime(clock=DeterministicClock())
         loop = SimulatorLoop(runtime)

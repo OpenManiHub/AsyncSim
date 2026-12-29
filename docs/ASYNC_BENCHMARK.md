@@ -72,7 +72,9 @@ python scripts/run_async_benchmark.py \
 ```
 
 入口检查任务、所需 stream，并在启动评测前通过 `health` 校验服务端上报的 profile
-运行时摘要与任务名是否一致（兼容不暴露 `profile` 字段的旧服务端）。每个 run 的 `_audit.json`、
+运行时摘要与任务名是否一致。旧服务端可以省略 `profile`。只要声明该字段，就必须包含
+有效的 `runtime_sha256` 或 `sha256`（64 位十六进制）。若两者均有，优先比较运行时摘要，
+允许消融实验修改条件标签。每个 run 的 `_audit.json`、
 `_async_metrics.json`、`_manimux_config.json` 和 `_manifest.json` 可关联
 ManiMux request/plan、AsyncSim command ack 与 RoboDojo action count。
 未终止的 episode 不会写成成功结果。通用模板仍只经过 fake policy 和真实 Isaac

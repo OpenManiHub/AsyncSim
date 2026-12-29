@@ -15,7 +15,7 @@ from async_runtime.packet import PacketValidationError
 from async_runtime.canonical_command import CanonicalCommand
 from async_runtime.action_chunk import CanonicalActionChunk
 from async_server.errors import UnstableLayoutError
-from async_server.protocol import ProtocolError, Request, Response
+from async_server.protocol import ProtocolError, Request, Response, validate_profile_info
 from async_server.runtime import EpisodeMismatchError, SimulatorLoop, SimulatorLoopError
 from async_server.session import ClientSession, DuplicateRequestError, SessionError, SessionManager
 
@@ -34,7 +34,9 @@ class AsyncSimServer:
         self.simulator = simulator
         self.sessions = SessionManager(cache_size=request_cache_size)
         self.recording_root = None if recording_root is None else Path(recording_root).resolve()
-        self.profile_info = self._validate_profile_info(profile_info)
+        if profile_info is not None and not isinstance(profile_info, Mapping):
+            raise TypeError("profile_info must be a mapping or None")
+        self.profile_info = None if profile_info is None else validate_profile_info(profile_info)
 
     def open_session(self) -> ClientSession:
         return self.sessions.create()
@@ -213,19 +215,6 @@ class AsyncSimServer:
             session.close()
             return result
         raise ProtocolError(f"unsupported operation {request.op!r}")
-
-    @classmethod
-    def _validate_profile_info(cls, value: Mapping[str, Any] | None) -> dict[str, Any] | None:
-        """校验服务端通过 health 暴露的可选 profile 身份摘要。"""
-        if value is None:
-            return None
-        if not isinstance(value, Mapping):
-            raise TypeError("profile_info must be a mapping or None")
-        normalized = dict(value)
-        for key in ("name", "condition", "sha256", "runtime_sha256", "task"):
-            if key in normalized and normalized[key] is not None:
-                cls._string(normalized[key], f"profile_info.{key}")
-        return normalized
 
     @staticmethod
     def _string(value: Any, name: str) -> str:

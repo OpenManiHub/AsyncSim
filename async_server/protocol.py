@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
+import re
 from typing import Any
 
 PROTOCOL_VERSION = "v1"
@@ -42,6 +43,23 @@ def _string(value: Any, name: str, *, allow_empty: bool = False) -> str:
         qualifier = "a string" if allow_empty else "a non-empty string"
         raise ProtocolError(f"{name} must be {qualifier}")
     return value
+
+
+def validate_profile_info(value: Any) -> dict[str, Any]:
+    """A server advertising a profile must provide a verifiable digest."""
+    info = _mapping(value, "health.profile")
+    for key in ("name", "condition", "task"):
+        if info.get(key) is not None:
+            _string(info[key], f"health.profile.{key}")
+    if "runtime_sha256" not in info and "sha256" not in info:
+        raise ProtocolError("health.profile requires runtime_sha256 or sha256")
+    for key in ("runtime_sha256", "sha256"):
+        if key in info:
+            digest = _string(info[key], f"health.profile.{key}")
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+                raise ProtocolError(f"health.profile.{key} must contain 64 hexadecimal digits")
+            info[key] = digest.lower()
+    return info
 
 
 @dataclass(frozen=True, slots=True)

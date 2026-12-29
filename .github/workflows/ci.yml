@@ -22,7 +22,15 @@ jobs:
               load_profile(path)
           print(f'Validated {len(profiles)} profiles')
           "
-      - run: |
+      - name: Run CPU regression tests
+        run: |
+          # Include the new CPU suites as their independent PRs land.
+          extra=()
+          for suite in test_runtime_rng_expiry_and_equality test_profile_handshake test_client_loop_session_hardening; do
+            if [[ -f "tests/$suite.py" ]]; then
+              extra+=("tests.$suite")
+            fi
+          done
           uv run --no-sync python -m unittest -v \
             tests.test_async_runtime \
             tests.test_async_server \
@@ -35,4 +43,5 @@ jobs:
             tests.test_eval_result_recovery \
             tests.test_eval_stability_supervisor \
             tests.test_causal_snapshot_and_stream_phase \
-            tests.test_profile_summary_and_recording
+            tests.test_profile_summary_and_recording \
+            "${extra[@]}"

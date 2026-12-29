@@ -17,6 +17,7 @@ from async_server.recording import RoboDojoVideoRecorder
 
 
 class RoboDojoRecordingTests(unittest.TestCase):
+    @unittest.skipUnless((ROOT / "RoboDojo/utils/save_file.py").is_file(), "RoboDojo submodule required")
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg required")
     def test_three_camera_mp4s_use_robodojo_writer(self) -> None:
         from utils.save_file import VideoStreamWriter

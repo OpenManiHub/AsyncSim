@@ -174,7 +174,9 @@ class AsyncEpisodeRuntime:
             raise TypeError("command handlers must be callable")
         if ready is not None and not callable(ready):
             raise TypeError("command readiness handler must be callable or None")
-        if chunk_action_dt_s is not None and (ready is None or not math.isfinite(chunk_action_dt_s) or chunk_action_dt_s <= 0):
+        if chunk_action_dt_s is not None and (
+            ready is None or not math.isfinite(chunk_action_dt_s) or chunk_action_dt_s <= 0
+        ):
             raise ValueError("chunk execution requires a completion gate and positive action period")
         if progress is not None and not callable(progress):
             raise TypeError("command progress handler must be callable")

@@ -28,6 +28,7 @@ def _make_runtime() -> AsyncEpisodeRuntime:
         capacity=4,
     )
     runtime.set_command_handlers({"arm": 1}, lambda _cmd: None)
+    runtime.set_policy_snapshot_handler(lambda streams, ts: {s: np.zeros((16, 16, 3), dtype=np.uint8) for s in streams})
     return runtime
 
 
@@ -201,6 +202,72 @@ class ClientLoopSessionHardeningTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(closed_old.ok)
             self.assertTrue(owner.closed)
             server.disconnect(other.session_id)
+        finally:
+            server.disconnect(owner.session_id)
+            loop.close()
+
+    def test_paused_snapshot_retries_do_not_start_another_pause_or_retain_old_frames(self) -> None:
+        loop = SimulatorLoop(_make_runtime(), tick_interval_s=0.002)
+        loop.start()
+        server = AsyncSimServer(loop)
+        session = server.open_session()
+
+        def send(request: Request):
+            return server.handle(session.session_id, request)
+
+        try:
+            self.assertTrue(send(Request("reset", "reset", {"seed": 0})).ok)
+            streams = ["camera.head.rgb"]
+            self.assertTrue(send(Request("sub", "subscribe", {"streams": streams})).ok)
+            first = Request("snap", "policy_snapshot", {
+                "streams": streams, "mode": "fresh_paused", "request_seq": 0,
+            })
+            snapshot = send(first)
+            self.assertTrue(snapshot.ok, snapshot.error)
+            self.assertIs(send(first), snapshot)
+            token = snapshot.payload["ablation"]["pause_token"]
+            self.assertTrue(send(Request("resume", "finish_inference", {"token": token})).ok)
+            self.assertIs(send(first), snapshot)
+            self.assertFalse(loop.call("health")["ablation"]["paused"])
+            second = send(Request("snap2", "policy_snapshot", {**first.payload, "request_seq": 1}))
+            self.assertTrue(second.ok, second.error)
+            self.assertNotIn(id(snapshot), [id(response) for _, response in session._responses.values()])
+            self.assertEqual(send(first).error["code"], "duplicate_request")
+            self.assertEqual(loop.call("health")["ablation"]["policy_captures"], 2)
+        finally:
+            server.disconnect(session.session_id)
+            loop.close()
+
+    def test_attached_session_releases_only_its_own_pause_on_close_and_disconnect(self) -> None:
+        loop = SimulatorLoop(_make_runtime(), tick_interval_s=0.002)
+        loop.start()
+        server = AsyncSimServer(loop)
+        owner = server.open_session()
+        try:
+            episode = server.handle(owner.session_id, Request("reset", "reset", {"seed": 0})).payload
+            for explicit in (False, True):
+                with self.subTest(explicit=explicit):
+                    observer = server.open_session()
+                    sid = observer.session_id
+                    attach = Request("attach", "attach", {"episode_id": episode["episode_id"]})
+                    self.assertTrue(server.handle(sid, attach).ok)
+                    streams = ["proprio"]
+                    self.assertTrue(server.handle(sid, Request("sub", "subscribe", {"streams": streams})).ok)
+                    pause = Request("snapshot", "policy_snapshot", {
+                        "streams": streams, "mode": "fresh_paused", "request_seq": 1,
+                    })
+                    self.assertTrue(server.handle(sid, pause).ok)
+                    other = server.open_session()
+                    self.assertTrue(server.handle(other.session_id, attach).ok)
+                    server.disconnect(other.session_id)
+                    self.assertTrue(loop.call("health")["ablation"]["paused"])
+                    if explicit:
+                        self.assertTrue(server.handle(sid, Request("close", "close")).ok)
+                    server.disconnect(sid)
+                    health = loop.call("health")
+                    self.assertFalse(health["ablation"]["paused"])
+                    self.assertNotEqual(health["episode"]["state"], "safe_hold")
+                    self.assertEqual(health["ablation"]["events"][-1]["reason"], "disconnect")
         finally:
             server.disconnect(owner.session_id)
             loop.close()

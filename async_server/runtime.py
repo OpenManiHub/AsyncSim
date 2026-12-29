@@ -369,6 +369,9 @@ class SimulatorLoop:
                     "episode_lifecycle": self._episode_lifecycle()}
         if operation == "get_result":
             return self.runtime.result()
+        if operation == "release_pause":
+            self.ablation.release_owner(self.runtime, payload["session_id"])
+            return None
         if operation == "safe_hold":
             self.ablation.release_owner(self.runtime, payload.get("session_id", ""))
             return self.runtime.safe_hold().to_dict()

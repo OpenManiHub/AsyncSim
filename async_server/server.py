@@ -39,15 +39,27 @@ class AsyncSimServer:
         if session is None or session.closed:
             return
         try:
-            if session.episode_id is not None and session.owns_episode:
-                try:
-                    self.simulator.call(
-                        "safe_hold", expected_episode=session.episode_id, session_id=session.session_id
-                    )
-                except (EpisodeMismatchError, SimulatorLoopError, TimeoutError):
-                    pass
+            self._close_session(session)
+        except (SimulatorLoopError, TimeoutError):
+            pass
+
+    def _close_session(self, session: ClientSession) -> dict[str, Any]:
+        result: dict[str, Any] = {"closed": True}
+        try:
+            if session.episode_id is not None:
+                # An attached session can own a pause without owning the episode.
+                episode = self.simulator.call(
+                    "safe_hold" if session.owns_episode else "release_pause",
+                    expected_episode=session.episode_id,
+                    session_id=session.session_id,
+                )
+                if session.owns_episode:
+                    result["episode"] = episode
+        except EpisodeMismatchError:
+            pass
         finally:
             session.close()
+        return result
 
     def handle_raw(self, session_id: str, data: Mapping[str, Any]) -> Response:
         request_id = data.get("request_id", "invalid-request") if isinstance(data, Mapping) else "invalid-request"
@@ -207,19 +219,7 @@ class AsyncSimServer:
         if request.op == "get_result":
             return self.simulator.call("get_result", expected_episode=session.require_episode())
         if request.op == "close":
-            episode_id = session.episode_id
-            result: dict[str, Any] = {"closed": True}
-            try:
-                if episode_id is not None and session.owns_episode:
-                    try:
-                        result["episode"] = self.simulator.call(
-                            "safe_hold", expected_episode=episode_id, session_id=session.session_id
-                        )
-                    except EpisodeMismatchError:
-                        pass
-            finally:
-                session.close()
-            return result
+            return self._close_session(session)
         raise ProtocolError(f"unsupported operation {request.op!r}")
 
     @staticmethod

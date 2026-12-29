@@ -11,9 +11,9 @@ from pathlib import Path
 import signal
 from typing import Any
 
-from async_runtime.packet import PacketValidationError
-from async_runtime.canonical_command import CanonicalCommand
 from async_runtime.action_chunk import CanonicalActionChunk
+from async_runtime.canonical_command import CanonicalCommand
+from async_runtime.packet import PacketValidationError
 from async_server.errors import UnstableLayoutError
 from async_server.protocol import ProtocolError, Request, Response
 from async_server.runtime import EpisodeMismatchError, SimulatorLoop, SimulatorLoopError

@@ -22,19 +22,24 @@ class DuplicateRequestError(SessionError):
 
 @dataclass(slots=True)
 class ClientSession:
+    NON_CACHEABLE_OPS = frozenset({"read_snapshot", "get_latest", "poll"})
+
     session_id: str
     cache_size: int = 256
     episode_id: str | None = None
+    owns_episode: bool = False
     subscriptions: set[str] = field(default_factory=set)
     closed: bool = False
-    _responses: OrderedDict[str, tuple[dict[str, Any], Response]] = field(
+    _last_snapshot_id: str | None = field(default=None, init=False, repr=False)
+    _responses: OrderedDict[str, tuple[dict[str, Any], Response | None]] = field(
         default_factory=OrderedDict,
         init=False,
         repr=False,
     )
 
-    def bind_episode(self, episode_id: str) -> None:
+    def bind_episode(self, episode_id: str, *, owner: bool = True) -> None:
         self._ensure_open()
+        self.owns_episode = owner or (self.owns_episode and self.episode_id == episode_id)
         self.episode_id = episode_id
         self.subscriptions.clear()
 
@@ -61,14 +66,27 @@ class ClientSession:
         original, response = cached
         if not values_equal(original, request.to_dict()):
             raise DuplicateRequestError(f"request_id {request.request_id!r} was reused with different content")
+        if response is None:
+            raise DuplicateRequestError("policy snapshot has been superseded; use a new request_id")
         self._responses.move_to_end(request.request_id)
         return response
 
     def remember(self, request: Request, response: Response) -> None:
+        if request.op in self.NON_CACHEABLE_OPS:
+            return
+        if request.op == "policy_snapshot":
+            # A snapshot may start an inference pause. Replay the latest response
+            # and remember older IDs without retaining their images or re-pausing.
+            previous = self._last_snapshot_id
+            if previous is not None and previous in self._responses:
+                self._responses[previous] = (self._responses[previous][0], None)
+            self._last_snapshot_id = request.request_id
         self._responses[request.request_id] = (request.to_dict(), response)
         self._responses.move_to_end(request.request_id)
         while len(self._responses) > self.cache_size:
-            self._responses.popitem(last=False)
+            evicted, _ = self._responses.popitem(last=False)
+            if evicted == self._last_snapshot_id:
+                self._last_snapshot_id = None
 
     def close(self) -> None:
         self.closed = True

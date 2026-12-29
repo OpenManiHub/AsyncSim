@@ -290,6 +290,8 @@ class SimulatorLoop:
             result["episode_lifecycle"] = self._episode_lifecycle()
             return result
         if operation == "reset":
+            from async_server.errors import UnstableLayoutError
+
             self._auto_tick = False
             self.ablation.reset()
             try:
@@ -307,6 +309,10 @@ class SimulatorLoop:
                 )
                 if self.pause_when_idle:
                     self.runtime.capture_due_streams()
+            except UnstableLayoutError:
+                # Reject this layout without ticking it. A different seed can
+                # still be tried on the same connection.
+                raise
             except Exception as exc:
                 self._last_error = f"{type(exc).__name__}: {exc}"
                 raise

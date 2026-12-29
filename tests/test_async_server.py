@@ -192,7 +192,8 @@ class ServerDispatchTests(unittest.TestCase):
 
     def test_unstable_layout_returns_error_without_dropping_session(self) -> None:
         def fail_reset() -> None:
-            raise UnstableLayoutError("saved scene is unstable; unstable_envs=[0]")
+            if self.simulator.runtime.seed == 2:
+                raise UnstableLayoutError("saved scene is unstable; unstable_envs=[0]")
 
         self.simulator.runtime.add_reset_handler(fail_reset)
         response = self.request("unstable", "reset", {"seed": 2})
@@ -200,7 +201,21 @@ class ServerDispatchTests(unittest.TestCase):
         self.assertEqual(response.error["code"], "unstable_layout")
         self.assertEqual(response.error["type"], "UnstableLayoutError")
         self.assertIsNone(self.session.episode_id)
-        self.assertTrue(self.request("health", "health").ok)
+        health = self.request("health", "health").payload
+        self.assertTrue(health["ready"])
+        self.assertIsNone(health["last_error"])
+        self.assertEqual(health["episode"]["sim_ts"], 0)
+        self.assertTrue(self.request("retry", "reset", {"seed": 3}).ok)
+
+    def test_unexpected_reset_error_still_marks_server_unready(self) -> None:
+        def fail_reset() -> None:
+            raise RuntimeError("failed to initialize physics")
+
+        self.simulator.runtime.add_reset_handler(fail_reset)
+        self.assertFalse(self.request("broken", "reset", {"seed": 1}).ok)
+        health = self.request("health", "health").payload
+        self.assertFalse(health["ready"])
+        self.assertIn("failed to initialize physics", health["last_error"])
 
     def test_unknown_stream_and_invalid_command_return_errors(self) -> None:
         self.assertTrue(self.request("reset", "reset").ok)

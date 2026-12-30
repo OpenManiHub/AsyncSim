@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 338" width="1080" height="338" role="img" aria-labelledby="title desc">
+  <title id="title">Observation age at 220 ms in manimux_fixed_delay</title>
+  <desc id="desc">The head frame was captured at 133.3 ms and available at 213.3 ms. Both wrist frames were captured at 100 ms and available at 200 ms. Joint state was captured at 216 ms and available at 219 ms. Their ages are 86.7, 120 and 4 ms respectively.</desc>
+  <rect width="1080" height="338" rx="16" fill="#f6f9fc"/>
+  <g font-family="Inter, Helvetica, Arial, sans-serif" fill="#152e46">
+    <!-- One time scale for all three streams, 5.4 px per millisecond. -->
+    <g stroke="#dce5ee" stroke-width="1.5">
+      <path d="M240 78V277 M348 78V277 M456 78V277 M564 78V277 M672 78V277 M780 78V277"/>
+      <path d="M28 64H1052 M28 140H1052 M28 216H1052 M28 292H1052"/>
+    </g>
+    <g fill="#506379" font-size="18" text-anchor="middle">
+      <text x="240" y="320">100</text>
+      <text x="348" y="320">120</text>
+      <text x="456" y="320">140</text>
+      <text x="564" y="320">160</text>
+      <text x="672" y="320">180</text>
+      <text x="780" y="320">200</text>
+      <text x="888" y="320" fill="#152e46" font-weight="bold">220 ms</text>
+    </g>
+    <g font-size="18">
+      <circle cx="45" cy="34" r="7" fill="#1265ba"/>
+      <text x="62" y="40">Capture</text>
+      <rect x="183" y="27" width="14" height="14" rx="2" fill="#087d73"/>
+      <text x="208" y="40">Available</text>
+      <path d="M348 34H390" fill="none" stroke="#087d73" stroke-width="3" stroke-dasharray="6 5"/>
+      <text x="402" y="40">Waiting for read</text>
+      <text x="1018" y="40" text-anchor="end" font-weight="bold">Age</text>
+    </g>
+    <rect x="826" y="16" width="124" height="36" rx="8" fill="#152e46"/>
+    <text x="888" y="40" fill="white" font-size="18" font-weight="bold" text-anchor="middle">Snapshot</text>
+    <path d="M888 52V292" stroke="#152e46" stroke-width="2.5"/>
+    <g stroke="#24516e" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(28 84)">
+        <rect x="0" y="5" width="38" height="23" rx="7"/>
+        <circle cx="11" cy="16.5" r="4"/><circle cx="27" cy="16.5" r="4"/>
+        <path d="M19 28V35 M12 35H26"/>
+      </g>
+      <g transform="translate(28 158)">
+        <rect x="9" y="3" width="20" height="13" rx="3"/>
+        <circle cx="19" cy="9.5" r="2.6"/>
+        <path d="M12 16L3 25 9 38H14 M26 16L35 25 29 38H24"/>
+      </g>
+      <g transform="translate(28 234)">
+        <path d="M1 37H23 M7 37V27L14 13 M18 37V28L23 17 M25 5L36 10 32 20 27 18"/>
+        <circle cx="20" cy="11" r="8"/><circle cx="20" cy="11" r="1.8"/>
+        <circle cx="12.5" cy="28" r="5.5"/>
+      </g>
+    </g>
+    <g font-size="21" font-weight="bold">
+      <text x="84" y="100">Head RGB</text>
+      <text x="84" y="176">Wrist RGB</text>
+      <text x="84" y="252">Joints</text>
+    </g>
+    <g font-size="16" fill="#506379">
+      <text x="84" y="121">30 Hz</text>
+      <text x="84" y="197">30 Hz × 2</text>
+      <text x="84" y="273">250 Hz</text>
+    </g>
+    <!-- Capture to availability, followed by the wait until the snapshot. -->
+    <path d="M420 107H852 M240 183H780 M866.4 259H882.6" stroke="#1265ba" stroke-width="5"/>
+    <path d="M852 107H888 M780 183H888 M882.6 259H888" stroke="#087d73" stroke-width="3" stroke-dasharray="6 5"/>
+    <g fill="#1265ba">
+      <circle cx="420" cy="107" r="7"/><circle cx="240" cy="183" r="7"/><circle cx="866.4" cy="259" r="7"/>
+    </g>
+    <g fill="#087d73">
+      <rect x="845" y="100" width="14" height="14" rx="2"/>
+      <rect x="773" y="176" width="14" height="14" rx="2"/>
+      <rect x="876.6" y="253" width="12" height="12" rx="2"/>
+    </g>
+    <g fill="#125798" font-size="18" text-anchor="middle" font-weight="bold">
+      <text x="636" y="94">80 ms</text>
+      <text x="510" y="170">100 ms</text>
+      <text x="821" y="252">3 ms</text>
+    </g>
+    <g text-anchor="end" font-size="24" font-weight="bold">
+      <text x="1018" y="111">86.7 ms</text>
+      <text x="1018" y="187">120 ms</text>
+      <text x="1018" y="263">4 ms</text>
+    </g>
+  </g>
+</svg>
